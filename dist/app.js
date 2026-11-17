@@ -1,7 +1,7 @@
 const byId = (id) => document.getElementById(id);
 const format = new Intl.NumberFormat('ar');
 const storageKey = 'dhikr-state';
-let state = { index: 0, count: 0 };
+let state = { index: -1, count: 0 };
 try {
   const saved = JSON.parse(localStorage.getItem(storageKey));
   if (Number.isSafeInteger(saved?.index) && saved.index >= 0 &&
@@ -31,21 +31,36 @@ function save() {
   try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
   render();
 }
-render();
-loadEntries().then(render).catch(() => {});
+function showRandomEntry() {
+  const previous = state.index;
+  const excludePrevious = entries.length > 1 && previous >= 0 && previous < entries.length;
+  const pick = Math.floor(Math.random() * (entries.length - Number(excludePrevious)));
+  state.index = excludePrevious && pick >= previous ? pick + 1 : pick;
+  state.count = 0;
+  save();
+  byId('count').disabled = false;
+  byId('reset').disabled = false;
+}
+
+function showLoadError() {
+  byId('phrase').textContent = 'تعذّر تحميل الأذكار';
+  byId('status').textContent = 'اضغط «الذكر التالي» للمحاولة مرة أخرى.';
+}
+
+const next = byId('next');
+loadEntries().then(showRandomEntry).catch(showLoadError).finally(() => {
+  next.disabled = false;
+});
 byId('count').onclick = () => { state.count += 1; save(); };
 byId('reset').onclick = () => { state.count = 0; save(); };
 byId('next').onclick = async () => {
-  const next = byId('next');
   next.disabled = true;
   byId('status').textContent = '';
   try {
     if (!entries) await loadEntries();
-    state.index = (state.index + 1) % entries.length;
-    state.count = 0;
-    save();
+    showRandomEntry();
   } catch {
-    byId('status').textContent = 'تعذّر تحميل الأذكار. جرّب مرة أخرى.';
+    showLoadError();
   } finally {
     next.disabled = false;
   }
