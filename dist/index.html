@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#12372e">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>ذِكر</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:#102f27;color:#fff7de;font:18px system-ui,sans-serif;background-image:repeating-conic-gradient(from 45deg,#e7c67e0b 0 25%,transparent 0 50%);background-size:34px 34px}
+main{max-width:480px;margin:auto;padding:28px 20px;text-align:center}
+header{margin-bottom:24px} header p{margin:4px;color:#e6dbc0}
+h1{font: bold 48px Georgia,serif;margin:0;color:#f5d795}
+.card{background:#fbf3df;color:#17382f;border:1px solid #d1ad61;border-radius:110px 110px 24px 24px;padding:29px 20px 20px;box-shadow:inset 0 0 0 6px #e8d5a8,0 16px 36px #0004}
+.ornament{color:#88631e;font-size:27px}
+#phrase{font:bold clamp(26px,7vw,37px)/1.65 Georgia,serif;margin:15px 0 2px;min-height:3.3em;display:grid;place-items:center}
+#source{min-height:26px;margin:4px 0 14px;color:#5b5545;font-size:14px}
+button{font:inherit;cursor:pointer;min-height:48px;border-radius:14px;padding:9px 18px;border:1px solid transparent}
+button:focus-visible{outline:3px solid #bb842a;outline-offset:4px}
+#count{width:100%;background:#174437;color:#fff7de;font-weight:bold;min-height:72px}
+#number{display:block;font-size:26px}
+.actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+#next{background:#e8c777;color:#213429;font-weight:bold}
+#reset{background:transparent;color:#27483d;border-color:#ae9970}
+#install{margin-top:18px;color:#ffebbb;background:#153b31;border-color:#a9915c}
+#status{font-size:14px;margin:0} #status:not(:empty){margin-top:10px}
+</style>
+<main>
+<header><h1>ذِكر</h1><p>أذكار وتسبيح</p></header>
+<section class="card" aria-label="الذكر والتسبيح">
+<div class="ornament" aria-hidden="true">✧ ۞ ✧</div>
+<div aria-live="polite"><p id="phrase">سُبْحَانَ اللَّهِ</p><p id="source">صحيح مسلم</p></div>
+<button id="count" type="button"><span id="number">٠</span>سبّح</button>
+<div class="actions"><button id="next" type="button">الذكر التالي ←</button><button id="reset" type="button">صفّر العداد</button></div>
+<p id="status" role="status"></p>
+</section>
+<button id="install" type="button" hidden>ثبّت التطبيق</button>
+</main>
+<footer style="text-align:center;padding:0 16px 24px;font-size:14px"><a style="color:#ecd39d" href="https://github.com/Osamayy/azkar-db">مصدر مجموعة الأذكار</a></footer>
+<script src="./app.js" defer></script>
+</html>
