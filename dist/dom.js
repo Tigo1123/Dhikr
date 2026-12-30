@@ -21,6 +21,17 @@ export function icon(name, className = 'icon') {
   return svg;
 }
 
+export const back = (goBack) => el('button',
+  { class: 'back', type: 'button', 'aria-label': 'رجوع', onclick: goBack }, icon('i-back'));
+
+export function choices(legend, name, options, current, onPick) {
+  return el('fieldset', { class: 'card pad' }, el('legend', { class: 'sr' }, legend),
+    el('p', { 'aria-hidden': 'true' }, el('strong', {}, legend)),
+    el('div', { class: 'choices' }, options.map(([value, label]) => el('label', {},
+      el('input', { type: 'radio', id: `${name}-${value}`, name, value, checked: value === current, onchange: () => onPick(value) }),
+      el('span', {}, label)))));
+}
+
 export function meter({ done, total }) {
   const bar = el('i');
   bar.style.width = `${total ? (done / total) * 100 : 0}%`;
@@ -30,5 +41,4 @@ export function meter({ done, total }) {
 export const heading = (text) => el('h1', { tabindex: '-1' }, text);
 
 export const topBar = (title, goBack, ...rest) => el('header', { class: 'bar' },
-  el('button', { class: 'back', type: 'button', 'aria-label': 'رجوع', onclick: goBack }, icon('i-back')),
-  heading(title), ...rest);
+  back(goBack), heading(title), ...rest);

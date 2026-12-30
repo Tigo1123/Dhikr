@@ -1,10 +1,13 @@
 // VERSION is a hash of every file in dist/. scripts/stamp-version.mjs writes it.
-const VERSION = '352bd09d3ce9';
+const VERSION = '4d7853cf47f3';
 const cacheName = `dhikr-${VERSION}`;
 const assets = [
   './index.html', './app.css', './app.js', './dom.js', './settings.js', './state.js',
+  './prayer.js', './places.js', './compass.js', './declination.js',
+  './vendor/adhan.js', './vendor/LICENSE-adhan.txt',
   './screens/home.js', './screens/more.js', './screens/reader.js', './screens/settings.js',
-  './api/adhkar.json', './fonts/noto-naskh-arabic.woff2', './fonts/amiri.woff2',
+  './screens/alerts.js', './screens/place.js', './screens/qibla.js', './screens/times.js',
+  './api/adhkar.json', './api/cities.json', './fonts/noto-naskh-arabic.woff2', './fonts/amiri.woff2',
   './fonts/OFL-noto-naskh-arabic.txt', './fonts/OFL-amiri.txt',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
 ];
@@ -26,5 +29,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(caches.open(cacheName).then(async (cache) => {
     const cached = await cache.match(request.mode === 'navigate' ? './index.html' : request);
     return cached || fetch(request);
+  }));
+});
+// Tapping an alert opens its screen in the app.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(`./${event.notification.data ?? ''}`, self.registration.scope).href;
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async ([open]) => {
+    if (!open) return self.clients.openWindow(url);
+    open.postMessage({ open: event.notification.data });
+    return open.focus();
   }));
 });

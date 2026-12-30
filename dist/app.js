@@ -2,6 +2,8 @@ import {
   STATE_KEY, LEGACY_KEY, msUntilMidnight, openItem, restoreState, rollOver, visibleData,
 } from './state.js';
 import { SETTINGS_KEY, THEME_COLORS, resolveTheme, restoreSettings } from './settings.js';
+import { PRAYER_KEY, alertsBetween, restorePrayer } from './prayer.js';
+import { loadCities, nearestCity } from './places.js';
 import { el } from './dom.js';
 
 const screen = document.getElementById('screen');
@@ -13,6 +15,10 @@ const SCREENS = {
   more: () => import('./screens/more.js'),
   settings: () => import('./screens/settings.js'),
   read: () => import('./screens/reader.js'),
+  times: () => import('./screens/times.js'),
+  place: () => import('./screens/place.js'),
+  qibla: () => import('./screens/qibla.js'),
+  alerts: () => import('./screens/alerts.js'),
 };
 
 let data;
@@ -20,6 +26,7 @@ let itemsById;
 let state;
 let settings;
 let render = () => {};
+let tick;
 let midnightTimer;
 let installPrompt;
 
@@ -39,6 +46,80 @@ function applySettings() {
 lightQuery.addEventListener('change', applySettings);
 settings = restoreSettings(readStorage(SETTINGS_KEY));
 applySettings();
+
+// ---- Prayer times
+let prayer = restorePrayer(readStorage(PRAYER_KEY));
+let locating = false;
+let placeError = '';
+function changePrayer(update) {
+  prayer = { ...prayer, ...update };
+  writeStorage(PRAYER_KEY, prayer);
+  watchAlerts();
+  render();
+}
+
+const PLACE_ERRORS = {
+  1: 'لم يُسمح باستخدام الموقع. يمكنك اختيار مدينتك من القائمة، أو السماح به من إعدادات المتصفح.',
+  2: 'تعذّر تحديد موقعك الآن. اختر مدينتك من القائمة.',
+  3: 'استغرق تحديد الموقع وقتًا طويلًا. حاول مرة أخرى أو اختر مدينتك من القائمة.',
+};
+// Runs only when the user taps «حدّد موقعي». The position stays on this device.
+async function locate() {
+  if (locating) return;
+  locating = true;
+  placeError = '';
+  render();
+  try {
+    if (!navigator.geolocation) throw { code: 2 };
+    const cities = loadCities();
+    cities.catch(() => {});
+    const { coords } = await new Promise((resolve, reject) => {
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 15000, maximumAge: 600000 });
+    });
+    const spot = { lat: Number(coords.latitude.toFixed(3)), lon: Number(coords.longitude.toFixed(3)) };
+    const { name, country, zone } = nearestCity(await cities, spot, Intl.DateTimeFormat().resolvedOptions().timeZone);
+    locating = false;
+    changePrayer({ place: { name, country, zone, ...spot, gps: true } });
+    announce(`تم تحديد الموقع: ${name}`);
+  } catch (error) {
+    locating = false;
+    placeError = PLACE_ERRORS[error?.code] ?? PLACE_ERRORS[2];
+    if (location.hash !== '#/place') location.hash = '#/place';
+    else render();
+    announce(placeError);
+  }
+}
+
+// Alerts work only while the app is open, so this timer is all there is.
+let alertTimer;
+let alertsSeen = new Date();
+async function watchAlerts() {
+  clearTimeout(alertTimer);
+  if (!Object.values(prayer.alerts).includes(true)) { alertsSeen = new Date(); return; }
+  const now = new Date();
+  const due = alertsBetween(prayer, alertsSeen, now);
+  alertsSeen = now;
+  // Checking at the start of each half minute also covers sleep and clock changes.
+  alertTimer = setTimeout(watchAlerts, 30_000 - (now % 30_000) + 20);
+  if (!due.length || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const registration = await navigator.serviceWorker.ready;
+    for (const { id, at, title, body, url } of due) {
+      await registration.showNotification(title, {
+        body, tag: `${id}-${+at}`, data: url, icon: './icon-192.png', lang: 'ar', dir: 'rtl',
+      });
+    }
+  } catch (error) { console.error(error); }
+}
+navigator.serviceWorker?.addEventListener('message', ({ data: message }) => {
+  if (typeof message?.open === 'string') location.hash = message.open;
+});
+
+// Moves the countdown. A screen's tick returns true once it needs a new drawing.
+function runTick() {
+  if (!document.hidden && tick?.(new Date())) render();
+}
+setInterval(runTick, 1000);
 
 // ---- Progress
 function change(update) {
@@ -61,6 +142,11 @@ window.addEventListener('storage', (event) => {
   if (event.key === SETTINGS_KEY) {
     settings = restoreSettings(event.newValue);
     applySettings();
+    render();
+  }
+  if (event.key === PRAYER_KEY) {
+    prayer = restorePrayer(event.newValue);
+    watchAlerts();
     render();
   }
   // Another open tab saved newer progress. Keep this tab on its own dhikr.
@@ -93,6 +179,7 @@ async function show() {
   if (route !== undefined && route !== hash) {
     scrolls.set(route, scrollY);
     document.querySelector('dialog')?.close();
+    if (hash !== '#/place') placeError = '';
   }
   depth = history.state?.depth ?? depth + 1;
   history.replaceState({ depth }, '');
@@ -112,15 +199,16 @@ async function show() {
   }
   render = () => {
     const focused = screen.contains(document.activeElement) ? document.activeElement.id : '';
-    const { title, nodes } = build({
+    const { title, nodes, tick: nextTick } = build({
       data, itemsById, state, settings, change, goBack, announce, canInstall: Boolean(installPrompt), install,
-      changeSettings,
+      changeSettings, prayer, changePrayer, locate, locating, placeError, now: new Date(), redraw: () => render(),
       goTo(itemId) {
         change((current) => ({ ...current, itemId }));
         scrollTo(0, 0);
         announce(document.getElementById('phrase').textContent);
       },
     });
+    tick = nextTick;
     screen.replaceChildren(...nodes);
     document.title = title === 'ذِكر' ? title : `${title} · ذِكر`;
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
@@ -163,8 +251,14 @@ async function load() {
   await show();
   window.addEventListener('hashchange', show);
   checkDay();
+  watchAlerts();
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  checkDay();
+  runTick();
+  if (data) watchAlerts();
+});
 load();
 
 window.addEventListener('beforeinstallprompt', (event) => {

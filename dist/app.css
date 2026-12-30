@@ -108,3 +108,57 @@ dialog ul{padding-inline-start:20px}
 dialog li+li{margin-top:6px}
 @media (prefers-reduced-motion:no-preference){.meter i{transition:width .2s}}
 @media (forced-colors:active){.meter{border:1px solid}.meter i{background:Highlight}}
+
+/* Prayer times, place, qibla and alerts */
+.corners{display:flex;justify-content:space-between;gap:12px}
+.disc{position:relative}
+.dot{position:absolute;inset-block-start:2px;inset-inline-end:2px;width:12px;height:12px;border-radius:50%;background:#ff5a4d;border:2px solid #0f1a24}
+.next{position:relative;z-index:1;display:grid;justify-items:center;gap:6px;width:fit-content;max-width:100%;margin:4px auto 0;padding:4px 12px;border-radius:20px;text-align:center}
+.next strong{font-size:1.5rem;line-height:1.5}
+.next small{display:inline-flex;align-items:center;gap:4px;font-size:.9375rem}
+.next small .icon{width:1.125rem;height:1.125rem}
+.next button,.upcoming+*{min-width:0}
+.next .gold{display:inline-flex;align-items:center;gap:8px;padding-inline:24px}
+.ghost{display:inline-grid;place-items:center;border-color:#fff;background:#0a233899}
+#countdown{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.body>.muted{font-size:.9375rem;padding-inline:8px}
+.latin{display:block;font-size:.875rem;text-align:right}
+.problem{color:var(--warn);font-weight:700}
+.pad .button{display:grid;place-items:center;color:var(--text);text-decoration:none;padding:8px 16px;text-align:center}
+.pad h2{font-size:1.0625rem}
+.notice{border:2px solid var(--gold-text)}
+.upcoming{text-align:center}
+.pad.upcoming p{font-size:1.125rem}
+.time{display:flex;align-items:center;gap:12px;min-height:56px;padding:10px 16px}
+.time span{flex:1}
+.time.now{background:var(--gold);color:var(--on-gold);font-weight:700}
+button.row{width:100%;border:0;border-radius:0;background:none;text-align:start}
+input[type=search],input[type=time],select{font:inherit;color:var(--text);background:var(--card);border:1px solid var(--border);border-radius:16px;min-height:48px;padding:8px 14px;width:100%;min-width:0}
+:is(input[type=search],input[type=time],select):focus-visible,.switch input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.switch{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;min-height:56px;padding:8px 16px;cursor:pointer}
+.switch input[type=time]{width:auto}
+.switch input[type=checkbox]{appearance:none;position:relative;flex:none;margin:0;width:56px;height:32px;border-radius:99px;border:2px solid var(--border);background:var(--bg);cursor:pointer}
+.switch input[type=checkbox]::before{content:"";position:absolute;inset-block-start:4px;inset-inline-start:4px;width:20px;height:20px;border-radius:50%;background:var(--border)}
+.switch input:checked{background:var(--done);border-color:var(--teal)}
+.switch input:checked::before{inset-inline-start:28px;background:#fff}
+.switch:has(input:disabled){cursor:default;color:var(--muted)}
+.steppers{list-style:none}
+.pad .steppers{padding:0;display:grid;gap:8px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper>span{flex:1;min-width:0}
+.stepper button{width:48px;padding:0;background:none;border-color:var(--border);font-size:1.25rem}
+.stepper output{min-width:2.75rem;text-align:center;font-weight:700}
+.qibla{justify-items:center;text-align:center}
+.pad .degrees{font-size:2.5rem;font-weight:700;line-height:1.4;color:var(--teal)}
+.dial{width:min(100%,280px);height:auto}
+.dial circle{fill:var(--bg);stroke:var(--border);stroke-width:2}
+.dial path{stroke:var(--muted);stroke-width:2;fill:none}
+.dial text{fill:var(--text);font-size:16px;font-weight:700;text-anchor:middle}
+.dial .pointer path{fill:var(--gold-text);stroke:none}
+.dial .top{fill:var(--text);stroke:none}
+.dial.facing circle{stroke:var(--teal);stroke-width:5}
+.help{text-align:start;display:grid;gap:6px}
+.help ol{margin:0;padding-inline-start:22px}
+.help li{font-size:.9375rem}
+@media (forced-colors:active){.switch input:checked{background:Highlight}}
