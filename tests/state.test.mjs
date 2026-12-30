@@ -117,3 +117,18 @@ test('a category opens where today stopped, otherwise at the first unfinished dh
   state = setCount({ ...state, categoryId: 'evening', itemId: 'd9' }, 'morning', 'd8', 1);
   assert.equal(openItem(state, morning), 'd9');
 });
+
+test('progress saved before the two category titles were corrected still works', () => {
+  const shown = visibleData(data);
+  for (const [id, title] of [['c100', 'الدعاء إذا نزل منزلا في سفر أو غيره'], ['c15', 'أذكار الأذان']]) {
+    const category = shown.categories.find((entry) => entry.id === id);
+    assert.equal(category.title, title);
+    const itemId = category.items.at(-1).id;
+    // Saved data holds the category id, never the title.
+    const saved = { day: '2026-12-30', categoryId: id, itemId, counts: { [`${id}/${itemId}`]: 2 } };
+    const state = restoreState(JSON.stringify(saved), null, shown, noon);
+    assert.deepEqual(state, saved);
+    assert.equal(getCount(state, id, itemId), 2);
+    assert.equal(openItem(state, category), itemId);
+  }
+});

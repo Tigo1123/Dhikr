@@ -9,29 +9,38 @@ const original = read('./fixtures/adhkar-v1.json');
 const category = (id) => data.categories.find((entry) => entry.id === id);
 
 // Approved spelling corrections, listed with their sources in docs/data-review.md.
-const corrections = {
-  d12: ['أَعـوذُبِكَ مِنَ الْكَسَـلِ', 'أَعـوذُ بِكَ مِنَ الْكَسَـلِ'],
-  d13: ['أَعـوذُبِكَ مِنْ شَـرِّ', 'أَعـوذُ بِكَ مِنْ شَـرِّ'],
-  d15: ['وَأَنَّ ُ مُحَمّـداً', 'وَأَنَّ مُحَمّـداً'],
-  d26: ['وَأَصْبَـحْ المُـلكُ', 'وَأَصْبَـحَ المُـلكُ'],
-  d36: ['شَيْءِ قَدِيرِ', 'شَيْءٍ قَدِيرٌ'],
-  d37: ['أَعـوذُبِكَ مِنَ الْكَسَـلِ', 'أَعـوذُ بِكَ مِنَ الْكَسَـلِ'],
-  d38: ['وَأَنَّ ُ مُحَمّـداً', 'وَأَنَّ مُحَمّـداً'],
-  d42: ['الْعَالَمَيْنِ', 'الْعَالَمِينَ'],
-  d96: ['الرَّحِّيمُ', 'الرَّحِيمُ'],
-  d141: ['بِفَضْلِكِ', 'بِفَضْلِكَ'],
-  d168: ['أَسْاَلُ', 'أَسْأَلُ'],
-  d198: ['قَاَلَ', 'قَالَ'],
-  d211: ['لاِ يَمُوتُ', 'لاَ يَمُوتُ'],
-};
+const corrections = [
+  ['d12', 'أَعـوذُبِكَ مِنَ الْكَسَـلِ', 'أَعـوذُ بِكَ مِنَ الْكَسَـلِ'],
+  ['d13', 'أَعـوذُبِكَ مِنْ شَـرِّ', 'أَعـوذُ بِكَ مِنْ شَـرِّ'],
+  ['d15', 'وَأَنَّ ُ مُحَمّـداً', 'وَأَنَّ مُحَمّـداً'],
+  ['d26', 'وَأَصْبَـحْ المُـلكُ', 'وَأَصْبَـحَ المُـلكُ'],
+  ['d36', 'شَيْءِ قَدِيرِ', 'شَيْءٍ قَدِيرٌ'],
+  ['d37', 'أَعـوذُبِكَ مِنَ الْكَسَـلِ', 'أَعـوذُ بِكَ مِنَ الْكَسَـلِ'],
+  ['d38', 'وَأَنَّ ُ مُحَمّـداً', 'وَأَنَّ مُحَمّـداً'],
+  ['d42', 'الْعَالَمَيْنِ', 'الْعَالَمِينَ'],
+  ['d96', 'الرَّحِّيمُ', 'الرَّحِيمُ'],
+  ['d141', 'بِفَضْلِكِ', 'بِفَضْلِكَ'],
+  ['d168', 'أَسْاَلُ', 'أَسْأَلُ'],
+  ['d198', 'قَاَلَ', 'قَالَ'],
+  ['d211', 'لاِ يَمُوتُ', 'لاَ يَمُوتُ'],
+  ['d42', 'إِنَّي', 'إِنِّي'],
+  ['d42', 'هَذَه', 'هَذِهِ'],
+  ['d42', 'فيهِا', 'فِيهَا'],
+  ['d42', 'وَشَرَّ', 'وَشَرِّ'],
+  ['d16', 'أَصْبَـَحَ', 'أَصْبَـحَ'],
+];
 
 test('religious wording is unchanged, apart from the approved corrections', () => {
   const wording = (text) => text.replace(/[()«»[\]\s]/g, '');
   original.forEach((entry, index) => {
     const item = data.items.find(({ id }) => id === `d${index}`);
-    const [from, to] = corrections[item.id] ?? ['', ''];
-    assert.ok(entry.text.includes(from), item.id);
-    assert.equal(wording(item.text), wording(entry.text.replace(from, to)), item.id);
+    let expected = entry.text;
+    for (const [id, from, to] of corrections) {
+      if (id !== item.id) continue;
+      assert.equal(expected.split(from).length, 2, `${id} ${from}`);
+      expected = expected.replace(from, to);
+    }
+    assert.equal(wording(item.text), wording(expected), item.id);
   });
   assert.equal(data.items.length, original.length + 1);
 });

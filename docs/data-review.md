@@ -116,9 +116,9 @@ The app no longer shows a target for these: they are counted freely. The numbers
 | `d198` | قَاَلَ | قَالَ | جامع الترمذي 3434 |
 | `d211` | لاِ يَمُوتُ | لاَ يَمُوتُ | جامع الترمذي 3428 |
 
-Found later, **not changed**, waiting for approval:
+Found later, corrected on 2026-12-30:
 
-| Item | Current text | Suggested | Source |
+| Item | azkar-db text | Corrected text | Source |
 |---|---|---|---|
 | `d42` | إِنَّي | إِنِّي | سنن أبي داود 5084 |
 | `d42` | هَذَه | هَذِهِ | صحيح مسلم 2723 |
@@ -126,7 +126,7 @@ Found later, **not changed**, waiting for approval:
 | `d42` | وَشَرَّ | وَشَرِّ | سنن أبي داود 5084 |
 | `d16` | أَصْبَـَحَ | أَصْبَـحَ | سنن أبي داود 5073 |
 
-Two category titles also look misspelled and are not changed: `c100` «مترلا» (منزلا) and `c15` «الآذان» (الأذان).
+Two category titles were also corrected: `c100` «مترلا» to «منزلا», and `c15` «الآذان» to «الأذان».
 
 ## azkar-db categories not in the app
 

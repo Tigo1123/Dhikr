@@ -1,5 +1,5 @@
 // VERSION is a hash of every file in dist/. scripts/stamp-version.mjs writes it.
-const VERSION = '9f5a752d6897';
+const VERSION = '352bd09d3ce9';
 const cacheName = `dhikr-${VERSION}`;
 const assets = [
   './index.html', './app.css', './app.js', './dom.js', './settings.js', './state.js',
