@@ -8,11 +8,30 @@ const data = read('../dist/api/adhkar.json');
 const original = read('./fixtures/adhkar-v1.json');
 const category = (id) => data.categories.find((entry) => entry.id === id);
 
-test('religious wording is unchanged: only brackets and spacing differ', () => {
+// Approved spelling corrections, listed with their sources in docs/data-review.md.
+const corrections = {
+  d12: ['أَعـوذُبِكَ مِنَ الْكَسَـلِ', 'أَعـوذُ بِكَ مِنَ الْكَسَـلِ'],
+  d13: ['أَعـوذُبِكَ مِنْ شَـرِّ', 'أَعـوذُ بِكَ مِنْ شَـرِّ'],
+  d15: ['وَأَنَّ ُ مُحَمّـداً', 'وَأَنَّ مُحَمّـداً'],
+  d26: ['وَأَصْبَـحْ المُـلكُ', 'وَأَصْبَـحَ المُـلكُ'],
+  d36: ['شَيْءِ قَدِيرِ', 'شَيْءٍ قَدِيرٌ'],
+  d37: ['أَعـوذُبِكَ مِنَ الْكَسَـلِ', 'أَعـوذُ بِكَ مِنَ الْكَسَـلِ'],
+  d38: ['وَأَنَّ ُ مُحَمّـداً', 'وَأَنَّ مُحَمّـداً'],
+  d42: ['الْعَالَمَيْنِ', 'الْعَالَمِينَ'],
+  d96: ['الرَّحِّيمُ', 'الرَّحِيمُ'],
+  d141: ['بِفَضْلِكِ', 'بِفَضْلِكَ'],
+  d168: ['أَسْاَلُ', 'أَسْأَلُ'],
+  d198: ['قَاَلَ', 'قَالَ'],
+  d211: ['لاِ يَمُوتُ', 'لاَ يَمُوتُ'],
+};
+
+test('religious wording is unchanged, apart from the approved corrections', () => {
   const wording = (text) => text.replace(/[()«»[\]\s]/g, '');
   original.forEach((entry, index) => {
     const item = data.items.find(({ id }) => id === `d${index}`);
-    assert.equal(wording(item.text), wording(entry.text), item.id);
+    const [from, to] = corrections[item.id] ?? ['', ''];
+    assert.ok(entry.text.includes(from), item.id);
+    assert.equal(wording(item.text), wording(entry.text.replace(from, to)), item.id);
   });
   assert.equal(data.items.length, original.length + 1);
 });
@@ -47,7 +66,10 @@ test('morning and evening keep every item, with only supported repeat counts', (
   assert.deepEqual(targets('morning'),
     [1, 3, 3, 3, 1, 1, 3, 4, 1, null, 3, 1, 1, 3, 3, 3, 1, null, 1, 1, null, null, null, null, null, null, 1, 1, 100, 100, 100]);
   assert.deepEqual(targets('evening'),
-    [1, 1, 3, 3, 3, 1, 1, 3, 4, 1, null, 3, 1, 1, null, 3, 3, 1, null, 1, 1, 3, null, null, null, null, null, null, 1, 100]);
+    [1, 1, 3, 3, 3, 1, 1, 3, 4, 1, null, 3, 1, 1, null, 3, 3, 1, null, 1, 1, 3, null, null, null, null, null, 10, 1, 100]);
+  // The evening count has its own hadith.
+  assert.deepEqual(category('evening').items.find(({ id }) => id === 'd36').refs,
+    [{ book: 'مسند أحمد', number: 8719, match: 'text' }]);
 });
 
 test('items without a verified reference are hidden, but stay in the data', () => {

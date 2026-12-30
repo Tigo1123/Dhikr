@@ -38,7 +38,7 @@ Seen-Arabic cites al-Tabarani for `d29` (without «وَبَارِكْ»); I coul
 
 ## Repeat counts removed from the app
 
-The app no longer shows a target for these: they are counted freely. The numbers below are the old azkar-db ones, kept for the record only. I found no hadith giving that number for that time of day. In `أذكار المساء`, `d36` (100) and `d21` (3), and in `أذكار الصباح`, `d28` (3), the number is in a hadith but not for that time of day.
+The app no longer shows a target for these: they are counted freely. The numbers below are the old azkar-db ones, kept for the record only. I found no hadith giving that number for that time of day. In `أذكار المساء`, `d21` (3), and in `أذكار الصباح`, `d28` (3), the number is in a hadith but not for that time of day.
 
 | Category | Item | Count | Text |
 |---|---|---|---|
@@ -56,7 +56,7 @@ The app no longer shows a target for these: they are counted freely. The numbers
 | أذكار المساء | `d31` | 3 | اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنْ الْهَمِّ وَالْحَزَنِ، وَأَعُوذُ بِ… |
 | أذكار المساء | `d32` | 3 | أسْتَغْفِرُ اللهَ العَظِيمَ الَّذِي لاَ إلَهَ إلاَّ هُوَ، الحَيُّ القَ… |
 | أذكار المساء | `d33` | 3 | يَا رَبِّ , لَكَ الْحَمْدُ كَمَا يَنْبَغِي لِجَلَالِ وَجْهِكَ , وَلِعَ… |
-| أذكار المساء | `d36` | 100 | لَا إلَه إلّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ ا… |
+| أذكار المساء | `d36` | 100 | لَا إلَه إلّا اللهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ ا… Now ×10 in the evening: مسند أحمد 8719 gives ten times in the morning and the same in the evening, graded صحيح على شرط الشيخين by شعيب الأرناؤوط |
 | أذكار الصباح | `d17` | 7 | حَسْبِـيَ اللّهُ… The number is in Abu Dawud 5081, whose grading is disputed. Marked "يحتاج إلى مراجعة عالم" |
 | أذكار المساء | `d17` | 7 | same item |
 
@@ -98,9 +98,9 @@ The app no longer shows a target for these: they are counted freely. The numbers
 - `d238` وَقَالَ صلى الله عليه وسلم: «إِنَّهُ لَيُغَانُ عَلَى قَلْبِي وَإِنِّي لأَسْتَغْفِرُ اللَّهَ فِي الْيَوْمِ مِائ…
 - `d239` مَن تَعارَّ مِنَ اللَّيْلِ، فَقالَ: لا إلَهَ إلَّا اللَّهُ وحْدَهُ لا شَرِيكَ له، له المُلْكُ وله الحَمْدُ، وه…
 
-## Spelling in azkar-db that looks wrong (not changed, waiting for approval)
+## Spelling corrected from azkar-db (approved 2026-12-30)
 
-| Item | Current text | Suggested | Source of the suggestion |
+| Item | azkar-db text | Corrected text | Source |
 |---|---|---|---|
 | `d12` | أَعـوذُبِكَ مِنَ الْكَسَـلِ | أَعـوذُ بِكَ مِنَ الْكَسَـلِ | صحيح مسلم 2723 |
 | `d13` | أَعـوذُبِكَ مِنْ شَـرِّ | أَعـوذُ بِكَ مِنْ شَـرِّ | صحيح البخاري 6306 |
@@ -116,15 +116,17 @@ The app no longer shows a target for these: they are counted freely. The numbers
 | `d198` | قَاَلَ | قَالَ | جامع الترمذي 3434 |
 | `d211` | لاِ يَمُوتُ | لاَ يَمُوتُ | جامع الترمذي 3428 |
 
-Found later, not among the first 13:
+Found later, **not changed**, waiting for approval:
 
-| Item | Current text | Suggested |
-|---|---|---|
-| `d42` | إِنَّي | إِنِّي |
-| `d42` | هَذَه | هَذِهِ |
-| `d42` | فيهِا | فِيهَا |
-| `d42` | وَشَرَّ | وَشَرِّ |
-| `d16` | أَصْبَـَحَ | أَصْبَـحَ |
+| Item | Current text | Suggested | Source |
+|---|---|---|---|
+| `d42` | إِنَّي | إِنِّي | سنن أبي داود 5084 |
+| `d42` | هَذَه | هَذِهِ | صحيح مسلم 2723 |
+| `d42` | فيهِا | فِيهَا | صحيح مسلم 2723 |
+| `d42` | وَشَرَّ | وَشَرِّ | سنن أبي داود 5084 |
+| `d16` | أَصْبَـَحَ | أَصْبَـحَ | سنن أبي داود 5073 |
+
+Two category titles also look misspelled and are not changed: `c100` «مترلا» (منزلا) and `c15` «الآذان» (الأذان).
 
 ## azkar-db categories not in the app
 

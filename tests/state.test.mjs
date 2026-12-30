@@ -80,7 +80,7 @@ test('a shared item is counted separately in morning and evening', () => {
   const [morning, evening] = ['morning', 'evening'].map((id) =>
     categoryProgress(state, shown.categories.find((entry) => entry.id === id)));
   assert.deepEqual(morning, { done: 1, total: 22 });
-  assert.deepEqual(evening, { done: 0, total: 20 });
+  assert.deepEqual(evening, { done: 0, total: 21 });
 });
 
 test('counts reset at local midnight and the place is kept', () => {
