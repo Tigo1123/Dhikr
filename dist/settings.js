@@ -2,7 +2,7 @@
 export const SETTINGS_KEY = 'dhikr-settings';
 export const THEMES = ['auto', 'dark', 'light'];
 export const SIZES = [100, 125, 150, 175];
-export const THEME_COLORS = { home: '#0b6e69', other: '#1d4e89' };
+export const THEME_COLORS = { other: '#1d4e89' };
 
 export function restoreSettings(text) {
   let saved;

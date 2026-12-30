@@ -12,7 +12,7 @@ test('every app file is stored for offline use, and nothing else is listed', () 
     .match(/'[^']+'/g).map((name) => name.slice(3, -1));
   const files = readdirSync(dist, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile()).map((entry) => relative(dist, join(entry.parentPath, entry.name)))
-    .filter((name) => name !== 'sw.js');
+    .filter((name) => name !== 'sw.js' && !name.startsWith('screenshots/')); // store pictures, not used in the app
   assert.deepEqual(listed.sort(), files.sort());
 });
 

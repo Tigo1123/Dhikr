@@ -1,15 +1,15 @@
 // VERSION is a hash of every file in dist/. scripts/stamp-version.mjs writes it.
-const VERSION = '4d7853cf47f3';
+const VERSION = '9c213e5c4767';
 const cacheName = `dhikr-${VERSION}`;
 const assets = [
-  './index.html', './app.css', './app.js', './dom.js', './settings.js', './state.js',
+  './index.html', './app.css', './app.js', './dom.js', './settings.js', './state.js', './groups.js', './sky.js',
   './prayer.js', './places.js', './compass.js', './declination.js',
   './vendor/adhan.js', './vendor/LICENSE-adhan.txt',
   './screens/home.js', './screens/more.js', './screens/reader.js', './screens/settings.js',
   './screens/alerts.js', './screens/place.js', './screens/qibla.js', './screens/times.js',
   './api/adhkar.json', './api/cities.json', './fonts/noto-naskh-arabic.woff2', './fonts/amiri.woff2',
   './fonts/OFL-noto-naskh-arabic.txt', './fonts/OFL-amiri.txt',
-  './manifest.webmanifest', './icon-192.png', './icon-512.png',
+  './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable.png', './icon-apple.png',
 ];
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(cacheName).then((cache) =>

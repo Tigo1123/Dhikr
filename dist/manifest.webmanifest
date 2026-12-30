@@ -1,1 +1,106 @@
-{"id":"./","name":"ذِكر","short_name":"ذِكر","lang":"ar","dir":"rtl","start_url":"./","scope":"./","display":"standalone","background_color":"#0c1116","theme_color":"#0b6e69","icons":[{"src":"./icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{
+  "id": "./",
+  "name": "ذِكر",
+  "short_name": "ذِكر",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0c1116",
+  "theme_color": "#0b6e69",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "description": "أذكار وأدعية بمصادرها، ومواقيت الصلاة واتجاه القبلة، وتعمل بلا إنترنت.",
+  "categories": [
+    "lifestyle",
+    "books"
+  ],
+  "shortcuts": [
+    {
+      "name": "أذكار الصباح",
+      "url": "./#/read/morning",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "أذكار المساء",
+      "url": "./#/read/evening",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "مواقيت الصلاة",
+      "url": "./#/times",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "اتجاه القبلة",
+      "url": "./#/qibla",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "screenshots": [
+    {
+      "src": "./screenshots/home.webp",
+      "sizes": "780x1600",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "الرئيسية ومواقيت الصلاة"
+    },
+    {
+      "src": "./screenshots/reader.webp",
+      "sizes": "780x1600",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "قراءة الأذكار مع العداد"
+    },
+    {
+      "src": "./screenshots/all.webp",
+      "sizes": "780x1600",
+      "type": "image/webp",
+      "form_factor": "narrow",
+      "label": "كل الأذكار والأدعية"
+    }
+  ]
+}

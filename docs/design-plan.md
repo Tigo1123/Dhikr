@@ -79,3 +79,9 @@ Working time is mine, based on Phase 1. It excludes your review and any wait for
 - **Audio:** no recordings until there is written permission. The "اقرأها لي" row stays hidden.
 - **Reviewer:** not chosen yet. The names, the daily hadith and the guides stay hidden until their review is confirmed.
 - **Look:** colors, fonts and home order as above. Text contrast is at least 4.5:1, including on gradient cards. Fonts are free to use and stored locally.
+
+## 10. Design upgrade
+- **Living sky:** the home header follows the chosen city's prayer times (`dist/sky.js`). The sun moves from sunrise to sunset. At night the moon only marks time from sunset to sunrise; it does not show the real moon. White text is at least 5.6:1 on every end color.
+- **All categories:** 11 groups (`dist/groups.js`) and a search that ignores diacritics and also looks inside the text.
+- **Reader:** one position number, one mark per dhikr, a counter that fills up, swipe between adhkar, and a ⋯ menu for random and reset.
+- **PWA:** new icon, maskable icon, app shortcuts, store screenshots and install help for iPhone. `dist/screenshots/` is only for the install window, so it is not stored offline.

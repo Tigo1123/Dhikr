@@ -29,6 +29,8 @@ let render = () => {};
 let tick;
 let midnightTimer;
 let installPrompt;
+// iPhone and iPad never offer to install, so the home screen explains how.
+const iosInstall = navigator.standalone === false;
 
 function readStorage(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -160,6 +162,7 @@ window.addEventListener('storage', (event) => {
 // ---- Screens and navigation. Addresses look like #/read/morning.
 const scrolls = new Map();
 let route;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let depth = -1;
 history.scrollRestoration = 'manual';
 
@@ -199,8 +202,8 @@ async function show() {
   }
   render = () => {
     const focused = screen.contains(document.activeElement) ? document.activeElement.id : '';
-    const { title, nodes, tick: nextTick } = build({
-      data, itemsById, state, settings, change, goBack, announce, canInstall: Boolean(installPrompt), install,
+    const { title, nodes, tick: nextTick, themeColor = THEME_COLORS.other } = build({
+      data, itemsById, state, settings, change, goBack, goHome, iosInstall, announce, canInstall: Boolean(installPrompt), install,
       changeSettings, prayer, changePrayer, locate, locating, placeError, now: new Date(), redraw: () => render(),
       goTo(itemId) {
         change((current) => ({ ...current, itemId }));
@@ -210,12 +213,22 @@ async function show() {
     });
     tick = nextTick;
     screen.replaceChildren(...nodes);
+    document.querySelector('meta[name=theme-color]').content = themeColor;
     document.title = title === 'ذِكر' ? title : `${title} · ذِكر`;
     if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
   };
-  render();
-  document.querySelector('meta[name=theme-color]').content = name ? THEME_COLORS.other : THEME_COLORS.home;
-  scrollTo(0, scrolls.get(hash) ?? 0);
+  const paint = () => {
+    if (route !== hash) return;
+    render();
+    scrollTo(0, scrolls.get(hash) ?? 0);
+  };
+  if (!first && document.startViewTransition && !document.hidden && !calm.matches) {
+    const transition = document.startViewTransition(paint);
+    transition.ready.catch(() => {}); // Skipped when another screen opens quickly.
+    transition.finished.catch(() => {});
+    await transition.updateCallbackDone;
+    if (route !== hash) return;
+  } else paint();
   // Tells a screen reader that the screen changed.
   if (!first) screen.querySelector('h1').focus({ preventScroll: true });
 }

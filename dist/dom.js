@@ -38,6 +38,18 @@ export function meter({ done, total }) {
   return el('div', { class: 'meter', 'aria-hidden': 'true' }, bar);
 }
 
+// A panel that slides up from the bottom. Returns the dialog so buttons can close it.
+export function sheet(title, ...children) {
+  const dialog = el('dialog', { 'aria-labelledby': 'sheet-title', onclose: () => dialog.remove() },
+    el('div', { class: 'sheet-head' }, el('h2', { id: 'sheet-title' }, title),
+      el('button', { type: 'button', 'aria-label': 'إغلاق', onclick: () => dialog.close() }, icon('i-close'))),
+    ...children);
+  dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+  document.body.append(dialog);
+  dialog.showModal();
+  return dialog;
+}
+
 export const heading = (text) => el('h1', { tabindex: '-1' }, text);
 
 export const topBar = (title, goBack, ...rest) => el('header', { class: 'bar' },
