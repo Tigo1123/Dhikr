@@ -1,7 +1,16 @@
-const cacheName = 'dhikr-v3';
-const assets = ['./index.html','./app.js','./api/adhkar.json','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+// VERSION is a hash of every file in dist/. scripts/stamp-version.mjs writes it.
+const VERSION = 'c931e036dd12';
+const cacheName = `dhikr-${VERSION}`;
+const assets = [
+  './index.html', './app.js', './state.js', './api/adhkar.json',
+  './manifest.webmanifest', './icon-192.png', './icon-512.png',
+];
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(cacheName).then((cache) => cache.addAll(assets.map((asset) => new Request(asset, { cache: "reload" })))));
+  event.waitUntil(caches.open(cacheName).then((cache) =>
+    cache.addAll(assets.map((asset) => new Request(asset, { cache: 'reload' })))));
+});
+self.addEventListener('message', (event) => {
+  if (event.data === 'activate-update') self.skipWaiting();
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys().then((keys) => Promise.all(

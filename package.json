@@ -1,0 +1,11 @@
+{
+  "name": "dhikr",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
+    "stamp": "node scripts/stamp-version.mjs",
+    "start": "python3 -m http.server --directory dist 8000",
+    "test": "node scripts/stamp-version.mjs --check && node --test tests/*.test.mjs"
+  }
+}

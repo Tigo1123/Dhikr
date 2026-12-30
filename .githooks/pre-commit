@@ -1,0 +1,11 @@
+#!/bin/sh
+# Keeps the service worker version in step with dist/.
+set -e
+if ! git diff --cached --quiet -- dist; then
+  if ! git diff --quiet -- dist; then
+    echo "dist/ has unstaged changes. Stage or stash them so the version matches the commit." >&2
+    exit 1
+  fi
+  node scripts/stamp-version.mjs
+  git add dist/sw.js
+fi

@@ -1,81 +1,202 @@
+import {
+  STATE_KEY, LEGACY_KEY, arabicDigits, categoryProgress, getCount, increment,
+  isComplete, msUntilMidnight, restoreState, rollOver, setCount,
+} from './state.js';
+
 const byId = (id) => document.getElementById(id);
-const format = new Intl.NumberFormat('ar');
-const storageKey = 'dhikr-state';
-let state = { index: -1, count: 0 };
-try {
-  const saved = JSON.parse(localStorage.getItem(storageKey));
-  if (Number.isSafeInteger(saved?.index) && saved.index >= 0 &&
-      Number.isSafeInteger(saved.count) && saved.count >= 0) state = saved;
-} catch {}
-let entries;
-let loading;
-function loadEntries() {
-  loading ??= fetch('./api/adhkar.json').then(async (response) => {
-    if (!response.ok) throw new Error('Could not load adhkar');
-    const data = await response.json();
-    if (!Array.isArray(data) || !data.length) throw new Error('Empty adhkar');
-    entries = data;
-  }).finally(() => { loading = undefined; });
-  return loading;
+const ui = Object.fromEntries([
+  'category', 'progress', 'reader', 'kind', 'phrase', 'source', 'target-note', 'count',
+  'count-label', 'number', 'done', 'previous', 'next', 'random', 'reset', 'status',
+  'retry', 'controls', 'update', 'install',
+].map((id) => [id, byId(id)]));
+
+let data;
+let itemsById;
+let state;
+let midnightTimer;
+
+function readStorage(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
 }
-function render() {
-  if (entries) {
-    state.index %= entries.length;
-    const entry = entries[state.index];
-    byId('phrase').textContent = entry.text;
-    byId('source').textContent = entry.source;
-  }
-  byId('number').textContent = format.format(state.count);
-}
+
 function save() {
-  try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {}
+}
+
+const currentCategory = () => data.categories.find((entry) => entry.id === state.categoryId);
+const currentEntry = () => currentCategory().items.find((entry) => entry.id === state.itemId);
+
+function sourceText(item) {
+  const suffix = { text: '', near: ' (بنحوه)', meaning: ' (بمعناه)' };
+  const refs = (item.refs ?? []).map((ref) => `${ref.book} ${ref.number}${suffix[ref.match]}`);
+  const parts = item.quran ? [item.quran, ...refs] : refs;
+  return parts.length ? arabicDigits(parts.join(' · ')) : 'لم يُوثَّق المرجع بعد';
+}
+
+function renderCount() {
+  const category = currentCategory();
+  const entry = currentEntry();
+  const isNote = itemsById.get(entry.id).kind === 'note';
+  const count = getCount(state, category.id, entry.id);
+  const complete = isComplete(count, entry.target);
+  ui.count.hidden = isNote;
+  ui.reset.disabled = isNote;
+  ui.count.classList.toggle('complete', complete);
+  ui.count.setAttribute('aria-disabled', String(complete));
+  ui.number.textContent = arabicDigits(entry.target === null ? count : `${count} / ${entry.target}`);
+  ui['count-label'].textContent = complete ? 'اكتمل ✓' : 'سبّح';
+  ui.count.setAttribute('aria-label', arabicDigits(
+    `${complete ? 'اكتمل' : 'سبّح'}، ${count}${entry.target === null ? '' : ` من ${entry.target}`}`));
+  const position = category.items.indexOf(entry) + 1;
+  const { done, total } = categoryProgress(state, category);
+  ui.progress.textContent = arabicDigits(
+    `${position} من ${category.items.length}${total ? ` · اكتمل ${done} من ${total}` : ''}`);
+}
+
+function render() {
+  const entry = currentEntry();
+  const item = itemsById.get(entry.id);
+  ui.category.value = state.categoryId;
+  ui.kind.hidden = item.kind !== 'note';
+  ui.phrase.textContent = item.text;
+  ui.source.textContent = sourceText(item);
+  ui['target-note'].hidden = !entry.targetUnverified;
+  ui.done.textContent = '';
+  ui.reader.scrollTop = 0;
+  renderCount();
+}
+
+function goTo(categoryId, itemId) {
+  state = { ...rollOver(state, new Date()), categoryId, itemId };
+  save();
   render();
 }
-function showRandomEntry() {
-  const previous = state.index;
-  const excludePrevious = entries.length > 1 && previous >= 0 && previous < entries.length;
-  const pick = Math.floor(Math.random() * (entries.length - Number(excludePrevious)));
-  state.index = excludePrevious && pick >= previous ? pick + 1 : pick;
-  state.count = 0;
-  save();
-  byId('count').disabled = false;
-  byId('reset').disabled = false;
+
+function step(offset) {
+  const { id, items } = currentCategory();
+  const index = items.findIndex((entry) => entry.id === state.itemId);
+  goTo(id, items[(index + offset + items.length) % items.length].id);
 }
 
-function showLoadError() {
-  byId('phrase').textContent = 'تعذّر تحميل الأذكار';
-  byId('status').textContent = 'اضغط «الذكر التالي» للمحاولة مرة أخرى.';
-}
-
-const next = byId('next');
-loadEntries().then(showRandomEntry).catch(showLoadError).finally(() => {
-  next.disabled = false;
-});
-byId('count').onclick = () => { state.count += 1; save(); };
-byId('reset').onclick = () => { state.count = 0; save(); };
-byId('next').onclick = async () => {
-  next.disabled = true;
-  byId('status').textContent = '';
-  try {
-    if (!entries) await loadEntries();
-    showRandomEntry();
-  } catch {
-    showLoadError();
-  } finally {
-    next.disabled = false;
+function checkDay() {
+  if (!state) return;
+  const next = rollOver(state, new Date());
+  if (next !== state) {
+    state = next;
+    save();
+    render();
   }
+  clearTimeout(midnightTimer);
+  midnightTimer = setTimeout(checkDay, msUntilMidnight(new Date()) + 50);
+}
+
+ui.count.onclick = () => {
+  state = rollOver(state, new Date());
+  const entry = currentEntry();
+  const next = increment(state, state.categoryId, entry.id, entry.target);
+  if (next !== state) {
+    state = next;
+    navigator.vibrate?.(10);
+    if (isComplete(getCount(state, state.categoryId, entry.id), entry.target)) {
+      ui.done.textContent = 'اكتمل الذكر';
+      navigator.vibrate?.([40, 40, 40]);
+    }
+  }
+  save();
+  renderCount();
 };
+ui.reset.onclick = () => {
+  state = setCount(rollOver(state, new Date()), state.categoryId, state.itemId, 0);
+  ui.done.textContent = '';
+  save();
+  renderCount();
+};
+ui.next.onclick = () => step(1);
+ui.previous.onclick = () => step(-1);
+ui.random.onclick = () => {
+  const { id, items } = currentCategory();
+  const others = items.filter((entry) => entry.id !== state.itemId);
+  if (others.length) goTo(id, others[Math.floor(Math.random() * others.length)].id);
+};
+ui.category.onchange = () => {
+  const category = data.categories.find((entry) => entry.id === ui.category.value);
+  const unfinished = category.items.find((entry) => entry.target !== null &&
+    !isComplete(getCount(state, category.id, entry.id), entry.target));
+  goTo(category.id, (unfinished ?? category.items[0]).id);
+};
+
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
+// Another open tab saved newer progress.
+window.addEventListener('storage', (event) => {
+  if (event.key !== STATE_KEY || !data) return;
+  state = restoreState(event.newValue, null, data, new Date());
+  render();
+});
+
+async function load() {
+  ui.retry.hidden = true;
+  ui.status.textContent = '';
+  try {
+    const response = await fetch('./api/adhkar.json');
+    if (!response.ok) throw new Error('Could not load adhkar');
+    data = await response.json();
+    if (data.schema !== 2) throw new Error('Unexpected adhkar format');
+  } catch (error) {
+    console.error(error);
+    data = undefined;
+    ui.phrase.textContent = 'تعذّر تحميل الأذكار';
+    ui.retry.hidden = false;
+    return;
+  }
+  itemsById = new Map(data.items.map((item) => [item.id, item]));
+  ui.category.replaceChildren(...data.categories.map((entry) => new Option(entry.title, entry.id)));
+  state = restoreState(readStorage(STATE_KEY), readStorage(LEGACY_KEY), data, new Date());
+  save();
+  ui.controls.hidden = false;
+  ui.category.disabled = false;
+  render();
+  checkDay();
+}
+ui.retry.onclick = load;
+load();
+
 let installPrompt;
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   installPrompt = event;
-  byId('install').hidden = false;
+  ui.install.hidden = false;
 });
-byId('install').onclick = async () => {
-  if (!installPrompt) return;
+ui.install.onclick = async () => {
   const prompt = installPrompt;
   installPrompt = undefined;
-  byId('install').hidden = true;
-  await prompt.prompt();
+  ui.install.hidden = true;
+  await prompt?.prompt();
 };
-navigator.serviceWorker?.register('./sw.js').catch(console.error);
+
+// A new version downloads in the background and waits. It takes over only when
+// the user asks, and progress is already saved on every tap.
+async function watchForUpdates() {
+  if (!('serviceWorker' in navigator)) return;
+  let hadController = Boolean(navigator.serviceWorker.controller);
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && !reloading) {
+      reloading = true;
+      location.reload();
+    }
+    hadController = true;
+  });
+  const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+  const offer = () => {
+    ui.update.hidden = !(registration.waiting && navigator.serviceWorker.controller);
+  };
+  offer();
+  registration.addEventListener('updatefound', () => {
+    registration.installing?.addEventListener('statechange', offer);
+  });
+  ui.update.onclick = () => registration.waiting?.postMessage('activate-update');
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) registration.update().catch(() => {});
+  });
+}
+watchForUpdates().catch(console.error);

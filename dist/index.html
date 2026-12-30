@@ -1,42 +1,63 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12372e">
 <link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>ذِكر</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:#102f27;color:#fff7de;font:18px system-ui,sans-serif;background-image:repeating-conic-gradient(from 45deg,#e7c67e0b 0 25%,transparent 0 50%);background-size:34px 34px}
-main{max-width:480px;margin:auto;padding:28px 20px;text-align:center}
-header{margin-bottom:24px} header p{margin:4px;color:#e6dbc0}
-h1{font: bold 48px Georgia,serif;margin:0;color:#f5d795}
-.card{background:#fbf3df;color:#17382f;border:1px solid #d1ad61;border-radius:110px 110px 24px 24px;padding:29px 20px 20px;box-shadow:inset 0 0 0 6px #e8d5a8,0 16px 36px #0004}
-.ornament{color:#88631e;font-size:27px}
-#phrase{font:bold clamp(26px,7vw,37px)/1.65 Georgia,serif;margin:15px 0 2px;min-height:3.3em;display:grid;place-items:center}
-#source{min-height:26px;margin:4px 0 14px;color:#5b5545;font-size:14px}
-button{font:inherit;cursor:pointer;min-height:48px;border-radius:14px;padding:9px 18px;border:1px solid transparent}
-button:focus-visible{outline:3px solid #bb842a;outline-offset:4px}
-#count{width:100%;background:#174437;color:#fff7de;font-weight:bold;min-height:72px}
-#number{display:block;font-size:26px}
-.actions{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
-#next{background:#e8c777;color:#213429;font-weight:bold}
-#reset{background:transparent;color:#27483d;border-color:#ae9970}
-#install{margin-top:18px;color:#ffebbb;background:#153b31;border-color:#a9915c}
-#status{font-size:14px;margin:0} #status:not(:empty){margin-top:10px}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#102f27;color:#fff7de;font:18px system-ui,sans-serif;background-image:repeating-conic-gradient(from 45deg,#e7c67e0b 0 25%,transparent 0 50%);background-size:34px 34px}
+main{max-width:480px;height:100vh;height:100dvh;margin:auto;padding:max(10px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;text-align:center}
+header{display:flex;align-items:center;gap:12px}
+h1{font:bold 30px Georgia,serif;margin:0;color:#f5d795}
+select{font:inherit;flex:1;min-width:0;min-height:48px;border-radius:14px;padding:8px 12px;background:#153b31;color:#fff7de;border:1px solid #a9915c;text-overflow:ellipsis}
+#progress{margin:0;min-height:1.5em;font-size:15px;color:#e6dbc0}
+#reader{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;background:#fbf3df;color:#17382f;border:1px solid #d1ad61;border-radius:24px;padding:20px 18px;box-shadow:inset 0 0 0 5px #e8d5a8;display:flex;flex-direction:column}
+.text{margin:auto 0}
+#kind{display:inline-block;margin:0 0 8px;padding:2px 14px;border-radius:99px;background:#17382f;color:#fff7de;font-size:15px}
+#phrase{font:bold clamp(24px,6.6vw,34px)/1.8 Georgia,serif;margin:0;overflow-wrap:anywhere}
+#source,#target-note{margin:14px 0 0;color:#5b5545;font-size:15px;line-height:1.6}
+#target-note{margin-top:4px}
+#controls{display:grid;gap:8px}
+button{font:inherit;cursor:pointer;min-height:48px;border-radius:14px;padding:8px 14px;border:1px solid transparent;touch-action:manipulation}
+button:focus-visible,select:focus-visible,#reader:focus-visible{outline:3px solid #f5d795;outline-offset:2px}
+#count{width:100%;background:#fbf3df;color:#17382f;font-weight:bold;min-height:68px;display:flex;align-items:center;justify-content:center;gap:16px}
+#count.complete{background:#1f6b50;color:#fff;border-color:#e8c777;cursor:default}
+#number{font-size:30px;line-height:1.2}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.actions button{font-size:16px;padding:6px 2px}
+#next,#update{background:#e8c777;color:#213429;font-weight:bold}
+#previous,#random,#reset,#install,#retry{background:#153b31;color:#ffebbb;border-color:#a9915c}
+button:disabled{opacity:.45;cursor:default}
+#status:empty{display:none} #status{margin:0;font-size:15px}
+#done{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+footer{font-size:13px} footer a{color:#ecd39d;display:inline-block;padding:4px 8px}
 </style>
 <main>
-<header><h1>ذِكر</h1><p>أذكار وتسبيح</p></header>
-<section class="card" aria-label="الذكر والتسبيح">
-<div class="ornament" aria-hidden="true">✧ ۞ ✧</div>
-<div aria-live="polite"><p id="phrase">جارٍ تحميل الأذكار…</p><p id="source"></p></div>
-<button id="count" type="button" disabled><span id="number">٠</span>سبّح</button>
-<div class="actions"><button id="next" type="button" disabled>الذكر التالي ←</button><button id="reset" type="button" disabled>صفّر العداد</button></div>
+<header><h1>ذِكر</h1><select id="category" aria-label="التصنيف" disabled><option>…</option></select></header>
+<button id="update" type="button" hidden>تحديث متاح — اضغط للتحديث</button>
+<p id="progress"></p>
+<section id="reader" tabindex="0" aria-label="نص الذكر"><div class="text" aria-live="polite">
+<p id="kind" hidden>ملاحظة</p>
+<p id="phrase">جارٍ تحميل الأذكار…</p>
+<p id="source"></p>
+<p id="target-note" hidden>عدد التكرار من مصدر البيانات، ولم نتحقق من دليله.</p>
+</div></section>
 <p id="status" role="status"></p>
-</section>
+<button id="retry" type="button" hidden>إعادة المحاولة</button>
+<div id="controls" hidden>
+<button id="count" type="button"><span id="number"></span><span id="count-label">سبّح</span></button>
+<div class="actions"><button id="previous" type="button">السابق</button><button id="random" type="button" aria-label="ذكر عشوائي">عشوائي</button>
+<button id="reset" type="button" aria-label="صفّر العداد">تصفير</button><button id="next" type="button">التالي</button></div>
+</div>
+<p id="done" role="status"></p>
 <button id="install" type="button" hidden>ثبّت التطبيق</button>
+<footer><a href="https://github.com/Osamayy/azkar-db">مصدر مجموعة الأذكار</a></footer>
 </main>
-<footer style="text-align:center;padding:0 16px 24px;font-size:14px"><a style="color:#ecd39d" href="https://github.com/Osamayy/azkar-db">مصدر مجموعة الأذكار</a></footer>
-<script src="./app.js" defer></script>
+<script src="./app.js" type="module"></script>
 </html>
