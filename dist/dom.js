@@ -1,0 +1,34 @@
+// Small helpers for building the page. Text is always set as text, never HTML.
+export function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === false) continue;
+    if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+    else if (key === 'class') node.className = value;
+    else node.setAttribute(key, value === true ? '' : value);
+  }
+  node.append(...children.flat().filter((child) => child !== null && child !== undefined && child !== false));
+  return node;
+}
+
+export function icon(name, className = 'icon') {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  use.setAttribute('href', `#${name}`);
+  svg.setAttribute('class', className);
+  svg.setAttribute('aria-hidden', 'true');
+  svg.append(use);
+  return svg;
+}
+
+export function meter({ done, total }) {
+  const bar = el('i');
+  bar.style.width = `${total ? (done / total) * 100 : 0}%`;
+  return el('div', { class: 'meter', 'aria-hidden': 'true' }, bar);
+}
+
+export const heading = (text) => el('h1', { tabindex: '-1' }, text);
+
+export const topBar = (title, goBack, ...rest) => el('header', { class: 'bar' },
+  el('button', { class: 'back', type: 'button', 'aria-label': 'رجوع', onclick: goBack }, icon('i-back')),
+  heading(title), ...rest);

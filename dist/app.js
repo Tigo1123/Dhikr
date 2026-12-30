@@ -1,156 +1,150 @@
 import {
-  STATE_KEY, LEGACY_KEY, arabicDigits, categoryProgress, getCount, increment,
-  isComplete, msUntilMidnight, restoreState, rollOver, setCount,
-  visibleData,
+  STATE_KEY, LEGACY_KEY, msUntilMidnight, openItem, restoreState, rollOver, visibleData,
 } from './state.js';
+import { SETTINGS_KEY, THEME_COLORS, resolveTheme, restoreSettings } from './settings.js';
+import { el } from './dom.js';
 
-const byId = (id) => document.getElementById(id);
-const ui = Object.fromEntries([
-  'category', 'progress', 'reader', 'kind', 'phrase', 'source', 'review', 'grading', 'count',
-  'count-label', 'number', 'done', 'previous', 'next', 'random', 'reset', 'status',
-  'retry', 'controls', 'update', 'install',
-].map((id) => [id, byId(id)]));
+const screen = document.getElementById('screen');
+const updateButton = document.getElementById('update');
+const announcer = document.getElementById('announce');
+
+const SCREENS = {
+  '': () => import('./screens/home.js'),
+  more: () => import('./screens/more.js'),
+  settings: () => import('./screens/settings.js'),
+  read: () => import('./screens/reader.js'),
+};
 
 let data;
 let itemsById;
 let state;
+let settings;
+let render = () => {};
 let midnightTimer;
+let installPrompt;
 
 function readStorage(key) {
   try { return localStorage.getItem(key); } catch { return null; }
 }
-
-function save() {
-  try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch {}
+function writeStorage(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
 }
 
-const currentCategory = () => data.categories.find((entry) => entry.id === state.categoryId);
-const currentEntry = () => currentCategory().items.find((entry) => entry.id === state.itemId);
-
-function sourceText(item) {
-  const suffix = { text: '', near: ' (بنحوه)', meaning: ' (بمعناه)' };
-  const refs = (item.refs ?? []).map((ref) => `${ref.book} ${ref.number}${suffix[ref.match]}`);
-  const parts = item.quran ? [item.quran, ...refs] : refs;
-  return parts.length ? arabicDigits(parts.join(' · ')) : 'لم يُوثَّق المرجع بعد';
+// ---- Settings
+const lightQuery = matchMedia('(prefers-color-scheme: light)');
+function applySettings() {
+  document.documentElement.dataset.theme = resolveTheme(settings.theme, lightQuery.matches);
+  document.documentElement.style.fontSize = `${settings.size}%`;
 }
+lightQuery.addEventListener('change', applySettings);
+settings = restoreSettings(readStorage(SETTINGS_KEY));
+applySettings();
 
-// Shown only where at least one scholar graded the cited narration weak. Every
-// recorded grading of that narration is listed, so disagreement stays visible.
-function gradingLines(item) {
-  return (item.refs ?? []).filter((ref) => ref.grades).map((ref) => {
-    const line = document.createElement('li');
-    const grades = ref.grades.map(({ by, grade }) => `${by}: ${grade}`).join(' · ');
-    line.textContent = arabicDigits(`${ref.book} ${ref.number} — ${grades}`);
-    return line;
-  });
-}
-
-function renderCount() {
-  const category = currentCategory();
-  const entry = currentEntry();
-  const isNote = itemsById.get(entry.id).kind === 'note';
-  const count = getCount(state, category.id, entry.id);
-  const complete = isComplete(count, entry.target);
-  ui.count.hidden = isNote;
-  ui.reset.disabled = isNote;
-  ui.count.classList.toggle('complete', complete);
-  ui.count.setAttribute('aria-disabled', String(complete));
-  ui.number.textContent = arabicDigits(entry.target === null ? count : `${count} / ${entry.target}`);
-  ui['count-label'].textContent = complete ? 'اكتمل ✓' : 'سبّح';
-  ui.count.setAttribute('aria-label', arabicDigits(
-    `${complete ? 'اكتمل' : 'سبّح'}، ${count}${entry.target === null ? '' : ` من ${entry.target}`}`));
-  const position = category.items.indexOf(entry) + 1;
-  const { done, total } = categoryProgress(state, category);
-  ui.progress.textContent = arabicDigits(
-    `${position} من ${category.items.length}${total ? ` · اكتمل ${done} من ${total}` : ''}`);
-}
-
-function render() {
-  const entry = currentEntry();
-  const item = itemsById.get(entry.id);
-  ui.category.value = state.categoryId;
-  ui.kind.hidden = item.kind !== 'note';
-  ui.phrase.textContent = item.text;
-  ui.source.textContent = sourceText(item);
-  ui.review.hidden = !item.needsReview;
-  const grading = gradingLines(item);
-  ui.grading.hidden = !grading.length;
-  ui.grading.querySelector('ul').replaceChildren(...grading);
-  ui.done.textContent = '';
-  ui.reader.scrollTop = 0;
-  renderCount();
-}
-
-function goTo(categoryId, itemId) {
-  state = { ...rollOver(state, new Date()), categoryId, itemId };
-  save();
+// ---- Progress
+function change(update) {
+  const current = rollOver(state, new Date());
+  const next = update(current);
+  if (next === state) return;
+  state = next;
+  writeStorage(STATE_KEY, state);
   render();
-}
-
-function step(offset) {
-  const { id, items } = currentCategory();
-  const index = items.findIndex((entry) => entry.id === state.itemId);
-  goTo(id, items[(index + offset + items.length) % items.length].id);
 }
 
 function checkDay() {
   if (!state) return;
-  const next = rollOver(state, new Date());
-  if (next !== state) {
-    state = next;
-    save();
-    render();
-  }
+  change((current) => current);
   clearTimeout(midnightTimer);
   midnightTimer = setTimeout(checkDay, msUntilMidnight(new Date()) + 50);
 }
 
-ui.count.onclick = () => {
-  state = rollOver(state, new Date());
-  const entry = currentEntry();
-  const next = increment(state, state.categoryId, entry.id, entry.target);
-  if (next !== state) {
-    state = next;
-    navigator.vibrate?.(10);
-    if (isComplete(getCount(state, state.categoryId, entry.id), entry.target)) {
-      ui.done.textContent = 'اكتمل الذكر';
-      navigator.vibrate?.([40, 40, 40]);
-    }
-  }
-  save();
-  renderCount();
-};
-ui.reset.onclick = () => {
-  state = setCount(rollOver(state, new Date()), state.categoryId, state.itemId, 0);
-  ui.done.textContent = '';
-  save();
-  renderCount();
-};
-ui.next.onclick = () => step(1);
-ui.previous.onclick = () => step(-1);
-ui.random.onclick = () => {
-  const { id, items } = currentCategory();
-  const others = items.filter((entry) => entry.id !== state.itemId);
-  if (others.length) goTo(id, others[Math.floor(Math.random() * others.length)].id);
-};
-ui.category.onchange = () => {
-  const category = data.categories.find((entry) => entry.id === ui.category.value);
-  const unfinished = category.items.find((entry) => entry.target !== null &&
-    !isComplete(getCount(state, category.id, entry.id), entry.target));
-  goTo(category.id, (unfinished ?? category.items[0]).id);
-};
-
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
-// Another open tab saved newer progress.
 window.addEventListener('storage', (event) => {
-  if (event.key !== STATE_KEY || !data) return;
-  state = restoreState(event.newValue, null, data, new Date());
-  render();
+  if (event.key === SETTINGS_KEY) {
+    settings = restoreSettings(event.newValue);
+    applySettings();
+    render();
+  }
+  // Another open tab saved newer progress. Keep this tab on its own dhikr.
+  if (event.key === STATE_KEY && data) {
+    const { categoryId, itemId } = state;
+    state = { ...restoreState(event.newValue, null, data, new Date()), categoryId, itemId };
+    render();
+  }
 });
 
+// ---- Screens and navigation. Addresses look like #/read/morning.
+const scrolls = new Map();
+let route;
+let depth = -1;
+history.scrollRestoration = 'manual';
+
+// Each history entry remembers how deep it is, so the back button in the app
+// and the phone's own back button always agree.
+function goBack() {
+  if (depth > 0) history.back();
+  else goHome();
+}
+function goHome() {
+  history.replaceState({ depth }, '', '#/');
+  show();
+}
+
+async function show() {
+  const hash = location.hash;
+  if (route !== undefined && route !== hash) {
+    scrolls.set(route, scrollY);
+    document.querySelector('dialog')?.close();
+  }
+  depth = history.state?.depth ?? depth + 1;
+  history.replaceState({ depth }, '');
+  const first = route === undefined;
+  route = hash;
+  const [, name = '', categoryId] = hash.split('/');
+  const category = data.categories.find(({ id }) => id === categoryId);
+  if (!Object.hasOwn(SCREENS, name) || (name === 'read' && !category)) return goHome();
+  const { default: build } = await SCREENS[name]();
+  if (route !== hash) return;
+  if (name === 'read') {
+    const itemId = openItem(state, category);
+    if (state.categoryId !== category.id || state.itemId !== itemId) {
+      render = () => {};
+      change((current) => ({ ...current, categoryId: category.id, itemId }));
+    }
+  }
+  render = () => {
+    const focused = screen.contains(document.activeElement) ? document.activeElement.id : '';
+    const { title, nodes } = build({
+      data, itemsById, state, settings, change, goBack, announce, canInstall: Boolean(installPrompt), install,
+      changeSettings,
+      goTo(itemId) {
+        change((current) => ({ ...current, itemId }));
+        scrollTo(0, 0);
+        announce(document.getElementById('phrase').textContent);
+      },
+    });
+    screen.replaceChildren(...nodes);
+    document.title = title === 'ذِكر' ? title : `${title} · ذِكر`;
+    if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+  };
+  render();
+  document.querySelector('meta[name=theme-color]').content = name ? THEME_COLORS.other : THEME_COLORS.home;
+  scrollTo(0, scrolls.get(hash) ?? 0);
+  // Tells a screen reader that the screen changed.
+  if (!first) screen.querySelector('h1').focus({ preventScroll: true });
+}
+
+function announce(text) {
+  announcer.textContent = '';
+  requestAnimationFrame(() => { announcer.textContent = text; });
+}
+
+function changeSettings(update) {
+  settings = { ...settings, ...update };
+  writeStorage(SETTINGS_KEY, settings);
+  applySettings();
+}
+
+// ---- Start
 async function load() {
-  ui.retry.hidden = true;
-  ui.status.textContent = '';
   try {
     const response = await fetch('./api/adhkar.json');
     if (!response.ok) throw new Error('Could not load adhkar');
@@ -159,35 +153,31 @@ async function load() {
     data = visibleData(loaded);
   } catch (error) {
     console.error(error);
-    data = undefined;
-    ui.phrase.textContent = 'تعذّر تحميل الأذكار';
-    ui.retry.hidden = false;
+    screen.replaceChildren(el('div', { class: 'loading' }, el('p', {}, 'تعذّر تحميل الأذكار'),
+      el('button', { id: 'retry', class: 'gold', type: 'button', onclick: load }, 'إعادة المحاولة')));
     return;
   }
   itemsById = new Map(data.items.map((item) => [item.id, item]));
-  ui.category.replaceChildren(...data.categories.map((entry) => new Option(entry.title, entry.id)));
   state = restoreState(readStorage(STATE_KEY), readStorage(LEGACY_KEY), data, new Date());
-  save();
-  ui.controls.hidden = false;
-  ui.category.disabled = false;
-  render();
+  writeStorage(STATE_KEY, state);
+  await show();
+  window.addEventListener('hashchange', show);
   checkDay();
 }
-ui.retry.onclick = load;
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkDay(); });
 load();
 
-let installPrompt;
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();
   installPrompt = event;
-  ui.install.hidden = false;
+  render();
 });
-ui.install.onclick = async () => {
+async function install() {
   const prompt = installPrompt;
   installPrompt = undefined;
-  ui.install.hidden = true;
+  render();
   await prompt?.prompt();
-};
+}
 
 // A new version downloads in the background and waits. It takes over only when
 // the user asks, and progress is already saved on every tap.
@@ -204,13 +194,13 @@ async function watchForUpdates() {
   });
   const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
   const offer = () => {
-    ui.update.hidden = !(registration.waiting && navigator.serviceWorker.controller);
+    updateButton.hidden = !(registration.waiting && navigator.serviceWorker.controller);
   };
   offer();
   registration.addEventListener('updatefound', () => {
     registration.installing?.addEventListener('statechange', offer);
   });
-  ui.update.onclick = () => registration.waiting?.postMessage('activate-update');
+  updateButton.onclick = () => registration.waiting?.postMessage('activate-update');
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) registration.update().catch(() => {});
   });

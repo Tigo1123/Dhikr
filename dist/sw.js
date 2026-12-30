@@ -1,8 +1,11 @@
 // VERSION is a hash of every file in dist/. scripts/stamp-version.mjs writes it.
-const VERSION = 'a2d30dbe5c76';
+const VERSION = '9f5a752d6897';
 const cacheName = `dhikr-${VERSION}`;
 const assets = [
-  './index.html', './app.js', './state.js', './api/adhkar.json',
+  './index.html', './app.css', './app.js', './dom.js', './settings.js', './state.js',
+  './screens/home.js', './screens/more.js', './screens/reader.js', './screens/settings.js',
+  './api/adhkar.json', './fonts/noto-naskh-arabic.woff2', './fonts/amiri.woff2',
+  './fonts/OFL-noto-naskh-arabic.txt', './fonts/OFL-amiri.txt',
   './manifest.webmanifest', './icon-192.png', './icon-512.png',
 ];
 self.addEventListener('install', (event) => {

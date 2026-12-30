@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   arabicDigits, categoryProgress, getCount, increment, isComplete, localDay,
-  msUntilMidnight, restoreState, rollOver, setCount,
+  msUntilMidnight, openItem, restoreState, rollOver, setCount,
   visibleData,
 } from '../dist/state.js';
 
@@ -104,4 +104,16 @@ test('moving to an earlier time zone does not erase the day', () => {
 test('digits are always Arabic-Indic', () => {
   assert.equal(arabicDigits('10 / 100'), '١٠ / ١٠٠');
   assert.equal(arabicDigits(0), '٠');
+});
+
+test('a category opens where today stopped, otherwise at the first unfinished dhikr', () => {
+  const shown = visibleData(data);
+  const [morning, evening] = ['morning', 'evening'].map((id) => shown.categories.find((entry) => entry.id === id));
+  let state = restoreState(null, '{"index":21,"count":2}', shown, noon);
+  assert.equal(openItem(state, morning), 'd21');
+  assert.equal(openItem(state, evening), 'd8');
+  // The next day starts from the beginning, not from yesterday's place.
+  assert.equal(openItem(rollOver(state, new Date(2026, 11, 31, 6)), morning), 'd8');
+  state = setCount({ ...state, categoryId: 'evening', itemId: 'd9' }, 'morning', 'd8', 1);
+  assert.equal(openItem(state, morning), 'd9');
 });

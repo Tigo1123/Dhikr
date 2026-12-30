@@ -101,6 +101,18 @@ export function categoryProgress(state, category) {
   return { done: done.length, total: counted.length };
 }
 
+// Which dhikr to show when a category opens: the saved place if today's count
+// there has started, otherwise the first one that is not finished.
+export function openItem(state, category) {
+  const started = category.items.some((entry) => getCount(state, category.id, entry.id) > 0);
+  if (started && state.categoryId === category.id && category.items.some(({ id }) => id === state.itemId)) {
+    return state.itemId;
+  }
+  const unfinished = category.items.find((entry) => entry.target !== null &&
+    !isComplete(getCount(state, category.id, entry.id), entry.target));
+  return (unfinished ?? category.items[0]).id;
+}
+
 // Intl picks Latin or Arabic-Indic digits for "ar" depending on the browser.
 export const arabicDigits = (value) =>
   String(value).replace(/\d/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[digit]);
