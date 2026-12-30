@@ -21,8 +21,11 @@ select{font:inherit;flex:1;min-width:0;min-height:48px;border-radius:14px;paddin
 .text{margin:auto 0}
 #kind{display:inline-block;margin:0 0 8px;padding:2px 14px;border-radius:99px;background:#17382f;color:#fff7de;font-size:15px}
 #phrase{font:bold clamp(24px,6.6vw,34px)/1.8 Georgia,serif;margin:0;overflow-wrap:anywhere}
-#source,#target-note{margin:14px 0 0;color:#5b5545;font-size:15px;line-height:1.6}
-#target-note{margin-top:4px}
+#source,#review,#grading{margin:14px 0 0;color:#5b5545;font-size:15px;line-height:1.6}
+#review{align-self:center;padding:4px 14px;border:1px solid #9a3b1f;border-radius:14px;color:#8a3218;font-weight:bold}
+#grading{padding-top:10px;border-top:1px solid #d9c79c;text-align:start}
+#grading h2{margin:0;font-size:15px}
+#grading ul{margin:4px 0 0;padding-inline-start:20px}
 #controls{display:grid;gap:8px}
 button{font:inherit;cursor:pointer;min-height:48px;border-radius:14px;padding:8px 14px;border:1px solid transparent;touch-action:manipulation}
 button:focus-visible,select:focus-visible,#reader:focus-visible{outline:3px solid #f5d795;outline-offset:2px}
@@ -46,7 +49,8 @@ footer{font-size:13px} footer a{color:#ecd39d;display:inline-block;padding:4px 8
 <p id="kind" hidden>ملاحظة</p>
 <p id="phrase">جارٍ تحميل الأذكار…</p>
 <p id="source"></p>
-<p id="target-note" hidden>عدد التكرار من مصدر البيانات، ولم نتحقق من دليله.</p>
+<p id="review" hidden>يحتاج إلى مراجعة عالم</p>
+<div id="grading" hidden><h2>الحكم على الحديث</h2><ul></ul></div>
 </div></section>
 <p id="status" role="status"></p>
 <button id="retry" type="button" hidden>إعادة المحاولة</button>

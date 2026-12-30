@@ -27,6 +27,17 @@ export function findPlace(data, categoryId, itemId) {
   return { categoryId: fallback.id, itemId: fallback.items[0].id };
 }
 
+// Items marked hidden stay in the data file but never reach the screen, and a
+// category with nothing left to show goes with them.
+export function visibleData(data) {
+  const items = data.items.filter((item) => !item.hidden);
+  const ids = new Set(items.map((item) => item.id));
+  const categories = data.categories
+    .map((category) => ({ ...category, items: category.items.filter((entry) => ids.has(entry.id)) }))
+    .filter((category) => category.items.length);
+  return { ...data, categories, items };
+}
+
 function parse(text) {
   try { return JSON.parse(text); } catch { return null; }
 }
@@ -46,8 +57,10 @@ export function restoreState(savedText, legacyText, data, now) {
   // old 240-item list. Item ids are "d" + that position.
   const legacy = parse(legacyText);
   if (isCount(legacy?.index) && isCount(legacy.count)) {
-    const place = findPlace(data, undefined, `d${legacy.index % LEGACY_ITEM_COUNT}`);
-    const counts = legacy.count > 0
+    const itemId = `d${legacy.index % LEGACY_ITEM_COUNT}`;
+    const place = findPlace(data, undefined, itemId);
+    // If that dhikr is hidden now, its count must not move to another one.
+    const counts = legacy.count > 0 && place.itemId === itemId
       ? { [progressKey(place.categoryId, place.itemId)]: legacy.count } : {};
     return { day, ...place, counts };
   }

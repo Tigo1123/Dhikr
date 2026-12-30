@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { visibleData } from '../dist/state.js';
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)));
 const data = read('../dist/api/adhkar.json');
@@ -40,13 +41,46 @@ test('categories point at real items, without repeats', () => {
   assert.equal(used.size, ids.size);
 });
 
-test('morning and evening are complete, with every repeat count', () => {
+test('morning and evening keep every item, with only supported repeat counts', () => {
   const targets = (id) => category(id).items.map(({ target }) => target);
-  // Counts from azkar-db, in its order.
+  // Counts from azkar-db, in its order. null: counted freely.
   assert.deepEqual(targets('morning'),
-    [1, 3, 3, 3, 1, 1, 3, 4, 1, 7, 3, 1, 1, 3, 3, 3, 1, 3, 1, 1, 3, 10, 3, 3, 3, 3, 1, 1, 100, 100, 100]);
+    [1, 3, 3, 3, 1, 1, 3, 4, 1, null, 3, 1, 1, 3, 3, 3, 1, null, 1, 1, null, null, null, null, null, null, 1, 1, 100, 100, 100]);
   assert.deepEqual(targets('evening'),
-    [1, 1, 3, 3, 3, 1, 1, 3, 4, 1, 7, 3, 1, 1, 3, 3, 3, 1, 3, 1, 1, 3, 10, 3, 3, 3, 3, 100, 1, 100]);
+    [1, 1, 3, 3, 3, 1, 1, 3, 4, 1, null, 3, 1, 1, null, 3, 3, 1, null, 1, 1, 3, null, null, null, null, null, null, 1, 100]);
+});
+
+test('items without a verified reference are hidden, but stay in the data', () => {
+  const unverified = ['d29', 'd35', 'd145', 'd149', 'd163', 'd206', 'd219'];
+  assert.deepEqual(data.items.filter(({ hidden }) => hidden).map(({ id }) => id), unverified);
+  for (const item of data.items) assert.equal(!item.quran && !item.refs, unverified.includes(item.id), item.id);
+  const shown = visibleData(data);
+  assert.equal(shown.items.length, data.items.length - 7);
+  for (const { title, items } of shown.categories) {
+    assert.ok(items.length, title);
+    for (const { id } of items) assert.ok(!unverified.includes(id), id);
+  }
+  // c44 and c89 held one item each, and that item is hidden.
+  assert.deepEqual(data.categories.filter(({ id }) => !shown.categories.some((entry) => entry.id === id))
+    .map(({ id }) => id), ['c44', 'c89']);
+});
+
+test('only d17 waits for a scholar, and it has no target anywhere', () => {
+  assert.deepEqual(data.items.filter(({ needsReview }) => needsReview).map(({ id }) => id), ['d17']);
+  const entries = data.categories.flatMap(({ items }) => items.filter(({ id }) => id === 'd17'));
+  assert.deepEqual(entries.map(({ target }) => target), [null, null]);
+});
+
+test('every listed grading has a weak verdict and names who gave each one', () => {
+  const graded = data.items.flatMap(({ id, refs = [] }) =>
+    refs.filter(({ grades }) => grades).map((ref) => ({ id, ...ref })));
+  for (const { id, grades } of graded) {
+    assert.ok(grades.some(({ grade }) => /ضعيف|موضوع|تضعيف|الضعف|منقطع|ليس بذاك/.test(grade)), id);
+    for (const { by, grade } of grades) assert.ok(by && grade, id);
+  }
+  const albani = (item) => graded.find(({ id }) => id === item).grades.find(({ by }) => by === 'الألباني').grade;
+  for (const id of ['d15', 'd16', 'd26', 'd31', 'd33', 'd38', 'd42']) assert.equal(albani(id), 'ضعيف', id);
+  assert.equal(albani('d17'), 'موضوع');
 });
 
 test('notes never have a counter target', () => {

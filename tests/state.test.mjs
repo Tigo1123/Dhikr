@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import {
   arabicDigits, categoryProgress, getCount, increment, isComplete, localDay,
   msUntilMidnight, restoreState, rollOver, setCount,
+  visibleData,
 } from '../dist/state.js';
 
 const data = JSON.parse(readFileSync(new URL('../dist/api/adhkar.json', import.meta.url)));
@@ -23,6 +24,19 @@ test('data saved by the first version keeps its dhikr and count', () => {
   assert.equal(state.itemId, 'd21');
   assert.equal(state.categoryId, 'morning');
   assert.equal(getCount(state, 'morning', 'd21'), 2);
+});
+
+test('saved progress on a dhikr that is hidden now moves on safely', () => {
+  const shown = visibleData(data);
+  const legacy = restoreState(null, '{"index":29,"count":5}', shown, noon);
+  assert.equal(legacy.itemId, 'd0');
+  assert.deepEqual(legacy.counts, {});
+  const saved = { day: '2026-12-30', categoryId: 'evening', itemId: 'd35', counts: { 'evening/d35': 1, 'evening/d9': 2 } };
+  const state = restoreState(JSON.stringify(saved), null, shown, noon);
+  assert.deepEqual([state.categoryId, state.itemId], ['evening', 'd8']);
+  assert.equal(getCount(state, 'evening', 'd9'), 2);
+  const gone = { ...saved, categoryId: 'c44', itemId: 'd149' };
+  assert.equal(restoreState(JSON.stringify(gone), null, shown, noon).itemId, 'd0');
 });
 
 test('new data wins over data from the first version', () => {
@@ -59,13 +73,14 @@ test('an item without a target counts freely and never completes', () => {
 });
 
 test('a shared item is counted separately in morning and evening', () => {
-  let state = restoreState(null, null, data, noon);
+  const shown = visibleData(data);
+  let state = restoreState(null, null, shown, noon);
   state = setCount(state, 'morning', 'd9', 3);
   assert.equal(getCount(state, 'evening', 'd9'), 0);
   const [morning, evening] = ['morning', 'evening'].map((id) =>
-    categoryProgress(state, data.categories.find((entry) => entry.id === id)));
-  assert.deepEqual(morning, { done: 1, total: 31 });
-  assert.deepEqual(evening, { done: 0, total: 30 });
+    categoryProgress(state, shown.categories.find((entry) => entry.id === id)));
+  assert.deepEqual(morning, { done: 1, total: 22 });
+  assert.deepEqual(evening, { done: 0, total: 20 });
 });
 
 test('counts reset at local midnight and the place is kept', () => {

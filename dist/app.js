@@ -1,11 +1,12 @@
 import {
   STATE_KEY, LEGACY_KEY, arabicDigits, categoryProgress, getCount, increment,
   isComplete, msUntilMidnight, restoreState, rollOver, setCount,
+  visibleData,
 } from './state.js';
 
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries([
-  'category', 'progress', 'reader', 'kind', 'phrase', 'source', 'target-note', 'count',
+  'category', 'progress', 'reader', 'kind', 'phrase', 'source', 'review', 'grading', 'count',
   'count-label', 'number', 'done', 'previous', 'next', 'random', 'reset', 'status',
   'retry', 'controls', 'update', 'install',
 ].map((id) => [id, byId(id)]));
@@ -31,6 +32,17 @@ function sourceText(item) {
   const refs = (item.refs ?? []).map((ref) => `${ref.book} ${ref.number}${suffix[ref.match]}`);
   const parts = item.quran ? [item.quran, ...refs] : refs;
   return parts.length ? arabicDigits(parts.join(' · ')) : 'لم يُوثَّق المرجع بعد';
+}
+
+// Shown only where at least one scholar graded the cited narration weak. Every
+// recorded grading of that narration is listed, so disagreement stays visible.
+function gradingLines(item) {
+  return (item.refs ?? []).filter((ref) => ref.grades).map((ref) => {
+    const line = document.createElement('li');
+    const grades = ref.grades.map(({ by, grade }) => `${by}: ${grade}`).join(' · ');
+    line.textContent = arabicDigits(`${ref.book} ${ref.number} — ${grades}`);
+    return line;
+  });
 }
 
 function renderCount() {
@@ -60,7 +72,10 @@ function render() {
   ui.kind.hidden = item.kind !== 'note';
   ui.phrase.textContent = item.text;
   ui.source.textContent = sourceText(item);
-  ui['target-note'].hidden = !entry.targetUnverified;
+  ui.review.hidden = !item.needsReview;
+  const grading = gradingLines(item);
+  ui.grading.hidden = !grading.length;
+  ui.grading.querySelector('ul').replaceChildren(...grading);
   ui.done.textContent = '';
   ui.reader.scrollTop = 0;
   renderCount();
@@ -139,8 +154,9 @@ async function load() {
   try {
     const response = await fetch('./api/adhkar.json');
     if (!response.ok) throw new Error('Could not load adhkar');
-    data = await response.json();
-    if (data.schema !== 2) throw new Error('Unexpected adhkar format');
+    const loaded = await response.json();
+    if (loaded.schema !== 2) throw new Error('Unexpected adhkar format');
+    data = visibleData(loaded);
   } catch (error) {
     console.error(error);
     data = undefined;
